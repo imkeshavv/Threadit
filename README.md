@@ -1,6 +1,7 @@
-#  MindMesh
+#  Threadit
 
-**MindMesh** is a community-driven platform where developers can share ideas, create discussions, and grow knowledge together.
+
+** Threadit** is a community-driven platform where developers can share ideas, create discussions, and grow knowledge together.
 
 ---
 
