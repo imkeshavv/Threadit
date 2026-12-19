@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ profile.name }} | MindMesh</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<nav class="navbar">
+    <a class="navbar-brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">&gt;_</span>
+        Mind<span>Mesh</span>
+    </a>
+    <div class="navbar-links">
+        <a href="{{ url_for('home') }}">Feed</a>
+        <button type="button" id="theme-toggle-btn" class="theme-btn" onclick="toggleTheme()" title="Toggle Dark/Light mode">🌙</button>
+        {% if session.get('user_id') %}
+            <a href="{{ url_for('notifications') }}">
+                🔔{% if unread_notifications %} <span class="notif-dot">{{ unread_notifications }}</span>{% endif %}
+            </a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        {% else %}
+            <a href="{{ url_for('sign_in') }}">Sign In</a>
+        {% endif %}
+    </div>
+</nav>
+
+<div class="page-wrapper">
+    <div class="profile-card">
+        <div class="profile-header">
+            <div>
+                <h1>{{ profile.name }}
+                    <span class="badge">{{ badge }}</span>
+                    {% if profile.role == 'admin' %}<span class="badge" style="background:#fef3c7;color:#92400e;">Admin</span>{% endif %}
+                </h1>
+                <p class="profile-stats">⚡ <strong>{{ karma }}</strong> Karma &nbsp;•&nbsp; 📝 <strong>{{ posts|length }}</strong> Posts &nbsp;•&nbsp; Joined {{ profile.created_at|timeago }}</p>
+            </div>
+        </div>
+
+        {% if profile.bio %}
+            <p class="profile-bio">{{ profile.bio }}</p>
+        {% endif %}
+
+        {% if session.get('user_id') == profile.id %}
+        <form method="POST" class="bio-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="text" name="bio" value="{{ profile.bio or '' }}" maxlength="300" placeholder="Add a short bio (skills, stack, interests)...">
+            <button type="submit" class="btn btn-outline btn-sm">Update Bio</button>
+        </form>
+        {% endif %}
+    </div>
+
+    <div class="profile-section">
+        <h2>Posts by {{ profile.name }}</h2>
+        <div class="posts-grid" style="margin-top:0.8rem;">
+            {% for post in posts %}
+            <div class="post-card">
+                <h2><a href="{{ url_for('view_post', post_id=post.id) }}">{{ post.title }}</a></h2>
+                <div class="post-meta">
+                    <span class="badge">{{ post.category }}</span>
+                    <span>▲ {{ post.likes - post.dislikes }}</span>
+                    <span>💬 {{ post.comment_count }}</span>
+                    <span>{{ post.timestamp|timeago }}</span>
+                </div>
+            </div>
+            {% else %}
+                <p style="color:var(--text-muted);">No posts yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% if session.get('user_id') == profile.id %}
+    <div class="profile-section" style="margin-top:2rem;">
+        <h2>🔖 Saved Bookmarks</h2>
+        <div class="posts-grid" style="margin-top:0.8rem;">
+            {% for b in bookmarks %}
+            <div class="post-card">
+                <h2><a href="{{ url_for('view_post', post_id=b.id) }}">{{ b.title }}</a></h2>
+                <div class="post-meta">
+                    <span class="badge">{{ b.category }}</span>
+                    <span>By {{ b.author }}</span>
+                    <span>{{ b.timestamp|timeago }}</span>
+                </div>
+            </div>
+            {% else %}
+                <p style="color:var(--text-muted);">No saved posts yet. Click "Save" on any post to bookmark it here.</p>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<footer class="footer">&copy; 2026 MindMesh • Built for IT &amp; Tech Professionals</footer>
+<script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>

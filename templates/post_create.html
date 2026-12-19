@@ -3,36 +3,41 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create Post | IT Blogs</title>
+    <title>Create Post | MindMesh</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
 <nav class="navbar">
-    <a class="navbar-brand" href="{{ url_for('index') }}">IT<span>Blogs</span></a>
+    <a class="navbar-brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">&gt;_</span>
+        Mind<span>Mesh</span>
+    </a>
     <div class="navbar-links">
-        <a href="{{ url_for('home') }}">All Posts</a>
+        <a href="{{ url_for('home') }}">Feed</a>
+        <button type="button" id="theme-toggle-btn" class="theme-btn" onclick="toggleTheme()" title="Toggle Dark/Light mode">🌙</button>
         <a href="{{ url_for('logout') }}">Logout</a>
     </div>
 </nav>
 
 <div class="page-wrapper">
-    <div class="form-card">
+    <div class="form-card" style="max-width:640px;">
         <h1>Create a New Post</h1>
-        <p class="subtitle">Share your knowledge with the community</p>
+        <p class="subtitle">Share thoughts, code snippets, or start a poll</p>
 
         {% if msg %}
             <div class="msg">{{ msg }}</div>
         {% endif %}
 
-        <form method="POST">
+        <form method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <div class="form-group">
                 <label>Title</label>
                 <input type="text" name="title" placeholder="Post title" required>
             </div>
             <div class="form-group">
-                <label>Content</label>
-                <textarea name="content" rows="9" placeholder="Write your post here..." required></textarea>
+                <label>Content <small style="color:var(--text-muted);font-weight:400;">(Supports **bold**, `code`, and ```code blocks```)</small></label>
+                <textarea name="content" rows="8" placeholder="Write your post here..." required></textarea>
             </div>
             <div class="form-group">
                 <label>Category</label>
@@ -48,7 +53,26 @@
                 <label>Create New Category</label>
                 <input type="text" name="new_category" placeholder="e.g. DevOps">
             </div>
-            <button type="submit" class="btn btn-primary" style="width:100%;">Publish Post</button>
+
+            <div class="form-group">
+                <label>Attach Image <small style="color:var(--text-muted);font-weight:400;">(Optional: png, jpg, gif, webp — max 5 MB)</small></label>
+                <input type="file" name="image" accept="image/png,image/jpeg,image/gif,image/webp">
+            </div>
+
+            <details class="poll-builder">
+                <summary>📊 Add an optional poll</summary>
+                <div class="form-group" style="margin-top:0.8rem;">
+                    <label>Poll Question</label>
+                    <input type="text" name="poll_question" placeholder="e.g. Best backend framework for 2026?">
+                </div>
+                <div id="poll-options-list">
+                    <div class="form-group"><input type="text" name="poll_options[]" placeholder="Option 1"></div>
+                    <div class="form-group"><input type="text" name="poll_options[]" placeholder="Option 2"></div>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" onclick="addPollOption()">+ Add Option</button>
+            </details>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;margin-top:1rem;">Publish Post</button>
         </form>
 
         <p style="margin-top:1rem;font-size:0.88rem;text-align:center;">
@@ -57,6 +81,7 @@
     </div>
 </div>
 
-<footer class="footer">&copy; 2025 ITBlogs made by keshav</footer>
+<footer class="footer">&copy; 2026 MindMesh made by keshav</footer>
+<script src="{{ url_for('static', filename='main.js') }}"></script>
 </body>
-</html> 
+</html>

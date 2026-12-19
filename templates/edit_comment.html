@@ -22,6 +22,7 @@
         <p class="subtitle">Update the comment below</p>
 
         <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <div class="form-group">
                 <label>Comment</label>
                 <textarea name="comment" rows="5" required>{{ comment.comment }}</textarea>

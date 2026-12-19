@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | MindMesh</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<nav class="navbar">
+    <a class="navbar-brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">&gt;_</span>
+        Mind<span>Mesh</span>
+    </a>
+    <div class="navbar-links">
+        <a href="{{ url_for('home') }}">Feed</a>
+        <button type="button" id="theme-toggle-btn" class="theme-btn" onclick="toggleTheme()">🌙 Dark</button>
+        <a href="{{ url_for('logout') }}">Logout</a>
+    </div>
+</nav>
+
+<div class="page-wrapper">
+    <div class="sort-bar">
+        <h1 style="font-size:1.2rem;font-weight:800;">⚙️ Admin Dashboard</h1>
+        <a href="{{ url_for('home') }}" class="btn btn-outline btn-sm">← Back to Feed</a>
+    </div>
+
+    <div class="admin-stats-grid">
+        <div class="sidebar-card">
+            <h3>Users</h3>
+            <div class="admin-stat-num">{{ stats.total_users }}</div>
+        </div>
+        <div class="sidebar-card">
+            <h3>Posts</h3>
+            <div class="admin-stat-num">{{ stats.total_posts }}</div>
+        </div>
+        <div class="sidebar-card">
+            <h3>Comments</h3>
+            <div class="admin-stat-num">{{ stats.total_comments }}</div>
+        </div>
+        <div class="sidebar-card">
+            <h3>Contact Messages</h3>
+            <div class="admin-stat-num">{{ stats.total_messages }}</div>
+        </div>
+    </div>
+
+    <div class="admin-panels">
+        <div class="sidebar-card">
+            <h3>Manage Users</h3>
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr><th>User</th><th>Email</th><th>Role</th><th>Action</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td><a href="{{ url_for('user_profile', user_id=u.id) }}">u/{{ u.name }}</a></td>
+                            <td>{{ u.email }}</td>
+                            <td><span class="badge">{{ u.role }}</span></td>
+                            <td>
+                                {% if u.id != session.get('user_id') %}
+                                <form action="{{ url_for('admin_toggle_role', target_id=u.id) }}" method="post" style="display:inline;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit" class="btn btn-outline btn-sm">
+                                        {% if u.role == 'admin' %}Make Member{% else %}Make Admin{% endif %}
+                                    </button>
+                                </form>
+                                {% else %}
+                                    <span style="color:var(--text-muted);font-size:0.78rem;">You</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="sidebar-card">
+            <h3>Contact Messages</h3>
+            {% for m in messages %}
+            <div class="related-item">
+                <div class="related-title">{{ m.name or 'Anonymous' }} <small style="color:var(--text-muted);">({{ m.email or 'no email' }})</small></div>
+                <p style="font-size:0.84rem;margin:0.25rem 0;">{{ m.message }}</p>
+                <div class="related-meta">{{ m.created_at|timeago }}</div>
+            </div>
+            {% else %}
+                <p style="color:var(--text-muted);font-size:0.85rem;">No contact messages yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="sidebar-card">
+        <h3>Recent Posts Moderation</h3>
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr><th>Title</th><th>Topic</th><th>Author</th><th>When</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for p in posts %}
+                    <tr>
+                        <td><a href="{{ url_for('view_post', post_id=p.id) }}">{{ p.title }}</a></td>
+                        <td><span class="topic-tag">m/{{ p.category }}</span></td>
+                        <td>u/{{ p.author }}</td>
+                        <td>{{ p.timestamp|timeago }}</td>
+                        <td>
+                            <a href="{{ url_for('edit_post', post_id=p.id) }}" class="btn btn-outline btn-sm">Edit</a>
+                            <form action="{{ url_for('delete_post', post_id=p.id) }}" method="post" style="display:inline;"
+                                  onsubmit="return confirm('Delete this post?')">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<footer class="footer">&copy; 2026 MindMesh • Built for IT &amp; Tech Professionals</footer>
+<script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>

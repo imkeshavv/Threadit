@@ -3,16 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ post.title }} | IT Blogs</title>
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{{ post.title }} | MindMesh</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
 <nav class="navbar">
-    <a class="navbar-brand" href="{{ url_for('index') }}">IT<span>Blogs</span></a>
+    <a class="navbar-brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">&gt;_</span>
+        Mind<span>Mesh</span>
+    </a>
     <div class="navbar-links">
-        <a href="{{ url_for('home') }}">All Posts</a>
+        <a href="{{ url_for('home') }}">Feed</a>
+        <button type="button" id="theme-toggle-btn" class="theme-btn" onclick="toggleTheme()" title="Toggle Dark/Light mode">🌙</button>
         {% if session.get('user_id') %}
+            <a href="{{ url_for('notifications') }}">
+                🔔{% if unread_notifications %} <span class="notif-dot">{{ unread_notifications }}</span>{% endif %}
+            </a>
+            <a href="{{ url_for('user_profile', user_id=session.get('user_id')) }}">u/{{ session.get('user_name') }}</a>
             <a href="{{ url_for('logout') }}">Logout</a>
         {% else %}
             <a href="{{ url_for('sign_in') }}">Sign In</a>
@@ -21,91 +30,170 @@
 </nav>
 
 <div class="page-wrapper">
-    <div class="post-detail-card">
+    <div class="detail-layout">
+        <div class="detail-main">
+            <div class="post-detail-card">
 
-        <h1 class="post-title">{{ post.title }}</h1>
+                <div class="post-meta">
+                    <a href="{{ url_for('home', category=post.category) }}" class="topic-tag">m/{{ post.category }}</a>
+                    <span>Posted by <a href="{{ url_for('user_profile', user_id=post.author_id) }}" class="author-tag">u/{{ post.author }}</a></span>
+                    <span>• {{ post.timestamp|timeago }}</span>
+                </div>
 
-        <div class="post-meta">
-            <span>By <strong>{{ post.author }}</strong></span>
-            <span class="badge">{{ post.category }}</span>
-        </div>
+                <h1 class="post-title">{{ post.title }}</h1>
 
-        {% if session.get('role') == 'admin' %}
-        <div class="admin-actions">
-            <span>Admin:</span>
-            <a href="{{ url_for('edit_post', post_id=post.id) }}" class="btn btn-outline btn-sm">✏️ Edit Post</a>
-            <form action="{{ url_for('delete_post', post_id=post.id) }}" method="post" style="display:inline"
-                  onsubmit="return confirm('Delete this post permanently?')">
-                <button type="submit" class="btn btn-danger btn-sm">🗑 Delete Post</button>
-            </form>
-        </div>
-        {% endif %}
-
-        <hr class="divider">
-
-        <div class="post-content">{{ post.content }}</div>
-
-        <hr class="divider">
-
-        <div class="reactions">
-            {% if session.get('user_id') %}
-            <form action="{{ url_for('like_post', post_id=post.id) }}" method="post">
-                <button type="submit" class="reaction-btn">👍 {{ post.likes }}</button>
-            </form>
-            <form action="{{ url_for('dislike_post', post_id=post.id) }}" method="post">
-                <button type="submit" class="reaction-btn">👎 {{ post.dislikes }}</button>
-            </form>
-            {% else %}
-            <button class="reaction-btn" disabled title="Sign in to react">👍 {{ post.likes }}</button>
-            <button class="reaction-btn" disabled title="Sign in to react">👎 {{ post.dislikes }}</button>
-            {% endif %}
-        </div>
-        {% if not session.get('user_id') %}
-        <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1.2rem;">
-            <a href="{{ url_for('sign_in') }}">Sign in</a> to like or dislike posts.
-        </p>
-        {% endif %}
-
-        <!-- Comments -->
-        <div class="comments-section">
-            <h3>Comments ({{ comments|length }})</h3>
-
-            {% for c in comments %}
-            <div class="comment-item">
-                <div class="comment-author">{{ c.author }}</div>
-                <div class="comment-text">{{ c.comment }}</div>
-                {% if session.get('role') == 'admin' %}
-                <div class="comment-admin">
-                    <a href="{{ url_for('edit_comment', comment_id=c.id) }}" class="btn btn-outline btn-sm">Edit</a>
-                    <form action="{{ url_for('delete_comment', comment_id=c.id) }}" method="post" style="display:inline"
-                          onsubmit="return confirm('Delete this comment?')">
-                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                {% if session.get('role') == 'admin' or session.get('user_id') == post.author_id %}
+                <div class="admin-actions">
+                    <span>Manage:</span>
+                    <a href="{{ url_for('edit_post', post_id=post.id) }}" class="btn btn-outline btn-sm">✏️ Edit</a>
+                    <form action="{{ url_for('delete_post', post_id=post.id) }}" method="post" style="display:inline"
+                          onsubmit="return confirm('Delete this post permanently?')">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="btn btn-danger btn-sm">🗑 Delete</button>
                     </form>
                 </div>
                 {% endif %}
-            </div>
-            {% else %}
-                <p style="color:var(--text-muted);font-size:0.9rem;">No comments yet. Be the first!</p>
-            {% endfor %}
 
-            {% if session.get('user_id') %}
-            <form action="{{ url_for('comment_post', post_id=post.id) }}" method="post" class="comment-form">
-                <div class="form-group">
-                    <label>Add a comment</label>
-                    <textarea name="comment" placeholder="Write your comment..." required></textarea>
+                <hr class="divider">
+
+                {% if post.image_path %}
+                    <img src="{{ url_for('static', filename=post.image_path) }}" alt="{{ post.title }}" class="post-detail-image">
+                {% endif %}
+
+                <div class="post-content">{{ post.content|format_post }}</div>
+
+                {% if poll %}
+                <div class="poll-box" id="poll-box">
+                    <h4>📊 {{ poll.question }}</h4>
+                    <div class="poll-options">
+                        {% for opt in poll_options %}
+                        {% set pct = ((opt.votes * 100) // total_poll_votes) if total_poll_votes > 0 else 0 %}
+                        <button type="button"
+                                class="poll-option {% if user_voted_option == opt.id %}selected{% endif %}"
+                                {% if session.get('user_id') %}onclick="votePoll({{ opt.id }})"{% else %}disabled title="Sign in to vote"{% endif %}>
+                            <span class="poll-bar" style="width: {{ pct }}%;"></span>
+                            <span class="poll-label">{{ opt.option_text }}</span>
+                            <span class="poll-pct">{{ pct }}% ({{ opt.votes }})</span>
+                        </button>
+                        {% endfor %}
+                    </div>
+                    <small class="poll-total">{{ total_poll_votes }} total vote(s)</small>
                 </div>
-                <button type="submit" class="btn btn-primary">Post Comment</button>
-            </form>
-            {% endif %}
+                {% endif %}
+
+                <hr class="divider">
+
+                <div class="reactions" id="detail-reactions">
+                    {% if session.get('user_id') %}
+                        <button type="button" class="reaction-btn {% if post.user_liked %}active-like{% endif %}"
+                                onclick="voteDetail({{ post.id }}, 'like')">▲ <span id="detail-likes">{{ post.likes }}</span></button>
+                        <button type="button" class="reaction-btn {% if post.user_disliked %}active-dislike{% endif %}"
+                                onclick="voteDetail({{ post.id }}, 'dislike')">▼ <span id="detail-dislikes">{{ post.dislikes }}</span></button>
+                        <button type="button" class="reaction-btn {% if post.is_bookmarked %}bookmarked{% endif %}"
+                                onclick="toggleBookmark({{ post.id }}, this)">
+                            {% if post.is_bookmarked %}🔖 Saved{% else %}🔖 Save{% endif %}
+                        </button>
+                    {% else %}
+                        <button class="reaction-btn" disabled title="Sign in to vote">▲ {{ post.likes }}</button>
+                        <button class="reaction-btn" disabled title="Sign in to vote">▼ {{ post.dislikes }}</button>
+                    {% endif %}
+                    <button type="button" class="reaction-btn" onclick="copyPostLink('{{ url_for('view_post', post_id=post.id, _external=True) }}', this)">🔗 Copy Link</button>
+                </div>
+                {% if not session.get('user_id') %}
+                <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1.2rem;">
+                    <a href="{{ url_for('sign_in') }}">Sign in</a> to vote, save, or comment.
+                </p>
+                {% endif %}
+
+                <!-- Comments -->
+                <div class="comments-section">
+                    <h3>Comments ({{ total_comments }})</h3>
+
+                    {% if session.get('user_id') %}
+                    <form action="{{ url_for('comment_post', post_id=post.id) }}" method="post" class="comment-form" style="margin-bottom:1.5rem;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <div class="form-group">
+                            <textarea name="comment" rows="3" placeholder="Share your thoughts, code snippet, or fix..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">Comment</button>
+                    </form>
+                    {% endif %}
+
+                    {% macro render_comment(c, depth=0) %}
+                    <div class="comment-item {% if depth > 0 %}comment-reply{% endif %}">
+                        <div class="comment-header">
+                            <a href="{{ url_for('user_profile', user_id=c.user_id) }}" class="comment-author">u/{{ c.author }}</a>
+                            <span class="comment-time">• {{ c.created_at|timeago }}</span>
+                        </div>
+                        <div class="comment-text">{{ c.comment|format_post }}</div>
+                        <div class="comment-actions">
+                            {% if session.get('user_id') %}
+                                <span class="comment-vote-group">
+                                    <button type="button" class="btn-link {% if c.user_vote == 1 %}voted-up{% endif %}" onclick="voteComment({{ c.id }}, 1, this)">▲</button>
+                                    <span id="cscore-{{ c.id }}" class="comment-score">{{ c.score }}</span>
+                                    <button type="button" class="btn-link {% if c.user_vote == -1 %}voted-down{% endif %}" onclick="voteComment({{ c.id }}, -1, this)">▼</button>
+                                </span>
+                                <button type="button" class="btn-link" onclick="toggleReplyForm({{ c.id }})">↩ Reply</button>
+                            {% else %}
+                                <span class="comment-score">▲ {{ c.score }}</span>
+                            {% endif %}
+                            {% if session.get('role') == 'admin' or session.get('user_id') == c.user_id %}
+                                <a href="{{ url_for('edit_comment', comment_id=c.id) }}" class="btn-link">Edit</a>
+                                <form action="{{ url_for('delete_comment', comment_id=c.id) }}" method="post" style="display:inline"
+                                      onsubmit="return confirm('Delete this comment?')">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit" class="btn-link text-danger">Delete</button>
+                                </form>
+                            {% endif %}
+                        </div>
+
+                        {% if session.get('user_id') %}
+                        <form action="{{ url_for('comment_post', post_id=post.id) }}" method="post"
+                              class="reply-form" id="reply-form-{{ c.id }}" style="display:none;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="parent_id" value="{{ c.id }}">
+                            <textarea name="comment" rows="2" placeholder="Write a reply..." required></textarea>
+                            <button type="submit" class="btn btn-primary btn-sm">Reply</button>
+                        </form>
+                        {% endif %}
+
+                        {% for r in c.replies %}
+                            {{ render_comment(r, depth + 1) }}
+                        {% endfor %}
+                    </div>
+                    {% endmacro %}
+
+                    {% for c in comments %}
+                        {{ render_comment(c, 0) }}
+                    {% else %}
+                        <p style="color:var(--text-muted);font-size:0.9rem;">No comments yet. Be the first!</p>
+                    {% endfor %}
+                </div>
+
+            </div>
+
+            <div style="margin-top:1.25rem;">
+                <a href="{{ url_for('home') }}" style="color:var(--text-muted);font-size:0.88rem;">← Back to feed</a>
+            </div>
         </div>
 
-    </div>
-
-    <div style="margin-top:1.5rem;">
-        <a href="{{ url_for('home') }}" style="color:var(--text-muted);font-size:0.9rem;">← Back to all posts</a>
+        <aside class="detail-sidebar">
+            <div class="sidebar-card">
+                <h3>More in m/{{ post.category }}</h3>
+                {% for rel in related_posts %}
+                    <a href="{{ url_for('view_post', post_id=rel.id) }}" class="related-item">
+                        <div class="related-title">{{ rel.title }}</div>
+                        <div class="related-meta">u/{{ rel.author }} • ▲ {{ rel.likes }}</div>
+                    </a>
+                {% else %}
+                    <p style="color:var(--text-muted);font-size:0.85rem;">No related posts yet.</p>
+                {% endfor %}
+            </div>
+        </aside>
     </div>
 </div>
 
-<footer class="footer">&copy; 2025 ITBlogs made by keshav</footer>
+<footer class="footer">&copy; 2026 MindMesh • Built for IT &amp; Tech Professionals</footer>
+<script src="{{ url_for('static', filename='main.js') }}"></script>
 </body>
 </html>
